@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Helt feil</title>
+<meta name="description" content="Partyspillet der du må svare feil. Spill sammen på hver deres mobil, uten konto.">
+<meta name="theme-color" content="#ffc62e">
+<link rel="icon" href="ikon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs">
+  <symbol id="bat" viewBox="0 0 320 300">
+    <path class="b-foot" d="M138 0v44M182 0v44"/>
+    <path class="b-wing" d="M150 92C112 62 58 66 14 112c26-2 40 10 44 34 20-10 38-4 46 18 12-12 28-14 46-4zM170 92c38-30 92-26 136 20-26-2-40 10-44 34-20-10-38-4-46 18-12-12-28-14-46-4z"/>
+    <path class="b-edge" d="M150 92C112 62 58 66 14 112M170 92c38-30 92-26 136 20"/>
+    <path class="b-ear" d="M112 214 100 292l52-38zM208 214l12 78-52-38z"/>
+    <path class="b-in" d="m118 232-7 42 28-22zM202 232l7 42-28-22z"/>
+    <path class="b-body" d="M160 34c40 0 54 32 54 72v58h-108v-58c0-40 14-72 54-72z"/>
+    <ellipse class="b-body" cx="160" cy="196" rx="70" ry="60"/>
+    <path class="b-belly" d="M160 62c22 0 30 18 30 42s-10 36-30 36-30-12-30-36 8-42 30-42z"/>
+    <circle class="b-eye" cx="134" cy="208" r="23"/><circle class="b-eye" cx="186" cy="208" r="23"/>
+    <circle class="b-pup" cx="140" cy="203" r="10"/><circle class="b-pup" cx="180" cy="203" r="10"/>
+    <path class="b-mouth" d="M134 170q26-24 52 0z"/><path class="b-eye" d="m146 162 5-11 6 7zM174 162l-5-11-6 7z"/>
+  </symbol>
+</svg>
+
+<p id="net" role="status" hidden>Mistet forbindelsen. Kobler til igjen …</p>
+
+<main id="home">
+  <svg class="bat" aria-hidden="true"><use href="#bat"/></svg>
+  <section>
+    <h1>Helt feil</h1>
+    <p class="lead">Vet du svaret? Da må du trykke på det andre. Én leser opp spørsmålet, og de andre kjemper om å svare først.</p>
+    <form id="form" autocomplete="off">
+      <p id="invite" hidden>Du er invitert til rom <b id="inviteCode"></b></p>
+      <label for="name">Skriv nicket ditt</label>
+      <input id="name" maxlength="14" required enterkeyhint="done">
+      <button id="enter" type="submit" class="main" hidden>Bli med</button>
+      <button id="create" type="button" class="main">Lag nytt rom</button>
+      <div id="bycode">
+      <label for="code">Har du en romkode?</label>
+      <div class="row">
+        <input id="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" spellcheck="false">
+        <button id="join" type="submit">Bli med</button>
+      </div>
+      </div>
+      <p id="error" role="alert"></p>
+      <button id="own" type="button" class="link" hidden>Lag eget rom i stedet</button>
+    </form>
+  </section>
+</main>
+
+<main id="lobby" hidden>
+  <div class="join">
+    <svg class="bat" aria-hidden="true"><use href="#bat"/></svg>
+    <div id="qr" role="img" aria-label="QR-kode som åpner rommet"></div>
+    <p>Skann med mobilkameraet for å bli med</p>
+  </div>
+  <section>
+    <p class="lead">Eller bruk romkoden</p>
+    <h1 id="bigcode"></h1>
+    <button id="share" type="button">Del lenke</button>
+    <h2 id="count"></h2>
+    <ul id="people" class="people"></ul>
+    <div id="hostbox">
+      <fieldset class="two">
+        <legend>Variant</legend>
+        <label><input type="radio" name="flip" id="f0" value="0" checked><span>Alltid feil</span></label>
+        <label><input type="radio" name="flip" id="f1" value="1"><span>Veksling</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Spørsmål hver spiller skal stille</legend>
+        <label><input type="radio" name="laps" id="l2" value="2"><span>2</span></label>
+        <label><input type="radio" name="laps" id="l3" value="3" checked><span>3</span></label>
+        <label><input type="radio" name="laps" id="l5" value="5"><span>5</span></label>
+      </fieldset>
+      <button id="start" type="button" class="main">Start spillet</button>
+    </div>
+    <p id="variant"></p>
+    <p id="waiting">Venter på at verten starter.</p>
+    <details>
+      <summary>Slik spiller dere</summary>
+      <ul>
+        <li>Dere bytter på å stille spørsmål. Bare den som spør, ser spørsmålet og leser det høyt.</li>
+        <li>Når spørsmålsstilleren trykker <b>Svar nå</b>, får de andre to svar. Trykk på det som er <b>feil</b>.</li>
+        <li id="fliprule">Når flaggermusa snur seg og skjermen blir blå, skal du svare <b>riktig</b>.</li>
+        <li>Rett trykk gir 100 poeng. De tre raskeste får 100, 50 og 25 ekstra. Bommer du, mister du 50.</li>
+        <li>Pass deg for lurespørsmål, og for svar som heter «Riktig» og «Feil».</li>
+        <li>Tida blir kortere og kortere.</li>
+      </ul>
+    </details>
+    <button class="quit link" type="button">Forlat rommet</button>
+  </section>
+</main>
+
+<main id="ready" hidden>
+  <svg class="bat" aria-hidden="true"><use href="#bat"/></svg>
+  <section><h1>Svar feil!</h1><p class="lead" id="readytext"></p></section>
+</main>
+
+<main id="play" hidden>
+  <header><span id="round"></span><span id="score"></span></header>
+  <p id="turn"></p>
+  <div id="bar"><i></i></div>
+  <div class="mode" id="modebox"><svg class="bat" aria-hidden="true"><use href="#bat"/></svg><strong id="mode"></strong></div>
+  <h1 id="question" aria-live="assertive"></h1>
+  <div id="options"></div>
+  <button id="open" type="button" class="main">Svar nå</button>
+  <p id="status" role="status"></p>
+  <ol id="board" class="people"></ol>
+</main>
+
+<main id="final" hidden>
+  <svg class="bat" aria-hidden="true"><use href="#bat"/></svg>
+  <section>
+    <h1 id="winner"></h1>
+    <ol id="result" class="people"></ol>
+    <div id="again">
+      <button id="replay" type="button" class="main">Spill igjen</button>
+      <button id="tolobby" type="button">Tilbake til rommet</button>
+    </div>
+    <p id="waitagain">Venter på at verten starter en ny runde.</p>
+    <button class="quit link" type="button">Forlat rommet</button>
+  </section>
+</main>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
