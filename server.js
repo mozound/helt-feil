@@ -12,11 +12,13 @@ const SPEED = Number(process.env.SPEED) || 1; // testene spiller raskere
 const T = {
   countdown: 3500 / SPEED, reveal: 5000 / SPEED,
   reading: 60000 / SPEED, askerGone: 10000 / SPEED,
-  first: 7000 / SPEED, last: 3500 / SPEED,
+  answer: 7000 / SPEED,
   lobbyGone: 20000 / SPEED, roomGone: 120000 / SPEED,
 };
-const RIGHT = 100, MISS = -50;
-const SPEED_BONUS = [100, 50, 25]; // til nummer én, to og tre blant dem som svarte rett
+const MISS = -50;
+// Rett svar gir poeng etter tida: [innen så mange ms, poeng]. Senere enn siste trinn gir 0.
+const STEPS = [[2000, 200], [3000, 150], [4000, 100], [5000, 50], [6000, 25]].map(([ms, p]) => [ms / SPEED, p]);
+const pointsFor = ms => (STEPS.find(([max]) => ms <= max) || [0, 0])[1];
 const GRACE = 250; // litt slingringsmonn for treg mobildekning
 
 const PUBLIC = path.join(__dirname, 'public');
@@ -52,7 +54,7 @@ function view(r, me) {
   if (r.q && (shown || open || (r.phase === 'reading' && asking))) {
     v.q = { options: r.q.options };
     if (shown || asking) v.q.text = r.q.q;
-    if (shown || open) Object.assign(v.q, { mode: r.q.mode, limit: r.q.limit, mine: me.answer ? me.answer.i : null });
+    if (shown || open) Object.assign(v.q, { mode: r.q.mode, limit: r.q.limit, steps: STEPS, mine: me.answer ? me.answer.i : null });
     if (shown) v.q.target = r.q.target;
   }
   return v;
@@ -97,7 +99,7 @@ function nextTurn(r) {
   const mode = r.modes[r.round] || 'feil';
   const base = draw(r, mode);
   const options = shuffle([base.right, base.wrong]);
-  r.q = { q: base.q, options, mode, limit: T.first, target: options.indexOf(mode === 'feil' ? base.wrong : base.right) };
+  r.q = { q: base.q, options, mode, limit: T.answer, target: options.indexOf(mode === 'feil' ? base.wrong : base.right) };
   r.round++;
   r.players.forEach(p => { p.answer = null; });
   r.phase = 'reading';
@@ -115,8 +117,7 @@ function finish(r) {
   push(r);
 }
 function openAnswers(r) {
-  const progress = Math.min(1, (r.round - 1) / Math.max(1, r.round - 1 + r.queue.length));
-  const limit = r.q.limit = T.first + (T.last - T.first) * progress;
+  const limit = r.q.limit;
   r.phase = 'question';
   later(r, limit + GRACE, () => reveal(r));
   r.asked = performance.now();
@@ -124,11 +125,9 @@ function openAnswers(r) {
   push(r);
 }
 function reveal(r) {
-  const fastest = r.players.filter(p => p.answer?.i === r.q.target).sort((a, b) => a.answer.ms - b.answer.ms);
   for (const p of r.players) {
-    const rank = fastest.indexOf(p);
-    p.result = p.id === r.asker ? 'spurte' : !p.answer ? 'treg' : rank >= 0 ? 'ok' : 'bom';
-    p.delta = p.result === 'ok' ? RIGHT + (SPEED_BONUS[rank] || 0) : p.result === 'bom' ? MISS : 0;
+    p.result = p.id === r.asker ? 'spurte' : !p.answer ? 'treg' : p.answer.i === r.q.target ? 'ok' : 'bom';
+    p.delta = p.result === 'ok' ? pointsFor(p.answer.ms) : p.result === 'bom' ? MISS : 0;
     p.score += p.delta;
   }
   r.phase = 'reveal';
@@ -290,4 +289,4 @@ const beat = setInterval(() => wss.clients.forEach(ws => {
 server.on('close', () => { clearInterval(refill); clearInterval(beat); });
 
 if (require.main === module) server.listen(process.env.PORT || 3000, () => console.log(`Helt feil kjører på http://localhost:${server.address().port}`));
-module.exports = { server, wss, rooms };
+module.exports = { server, wss, rooms, pointsFor };

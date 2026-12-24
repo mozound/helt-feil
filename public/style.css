@@ -80,3 +80,4 @@ fieldset.two{grid-template-columns:1fr 1fr}
 .join p{margin:10px 0 0;font-weight:700;text-align:center}
 #invite{font-size:20px;font-weight:600}
 @media(min-width:760px){#lobby .join .bat{width:200px;margin-bottom:-30px}#qr{width:min(100%,400px)}}
+#worth{margin:8px 0 0;text-align:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}

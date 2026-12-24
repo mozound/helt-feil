@@ -106,6 +106,19 @@ function render() {
     $('waitagain').hidden = host;
   }
 }
+// Viser hva et rett svar er verdt akkurat nå. Serveren regner ut de endelige poengene.
+let worthTimer;
+function showWorth(q, left) {
+  clearInterval(worthTimer);
+  const began = performance.now() - (q.limit - left);
+  const tick = () => {
+    const ms = performance.now() - began;
+    $('worth').textContent = `${(q.steps.find(([max]) => ms <= max) || [0, 0])[1]} poeng`;
+    if (ms > q.limit) clearInterval(worthTimer);
+  };
+  tick();
+  worthTimer = setInterval(tick, 50);
+}
 function renderPlay(s, me) {
   const { q } = s, reading = s.phase === 'reading', open = s.phase === 'question', asking = s.asker === s.you;
   const asker = s.players.find(p => p.id === s.asker)?.name || 'Spørsmålsstilleren';
@@ -114,6 +127,7 @@ function renderPlay(s, me) {
   $('score').textContent = `${me.score} poeng`;
   $('turn').textContent = asking ? 'Du stiller spørsmålet' : `${asker} stiller spørsmålet`;
   $('bar').hidden = $('modebox').hidden = reading;
+  $('worth').hidden = !open;
   $('mode').textContent = q?.mode === 'riktig' ? 'Svar riktig!' : 'Svar feil!';
   $('question').textContent = q?.text || (reading ? `Hør etter! ${asker} leser …` : '');
   $('question').hidden = !$('question').textContent;
@@ -135,9 +149,10 @@ function renderPlay(s, me) {
     const bar = $('bar').firstElementChild;
     bar.style.animation = 'none';
     void bar.offsetWidth;
-    if (open) bar.style.animation = `drain ${q.limit}ms linear ${s.left - q.limit}ms both`;
+    if (open) { bar.style.animation = `drain ${q.limit}ms linear ${s.left - q.limit}ms both`; showWorth(q, s.left); }
     shownRound = key;
   }
+  if (!open || q.mine != null) clearInterval(worthTimer);
   if (q && q.mine != null) lock(q.mine);
   if (reading || open) {
     $('board').replaceChildren();
@@ -150,7 +165,7 @@ function renderPlay(s, me) {
   [...$('options').children].forEach((b, i) => { b.disabled = true; b.classList.add(i === q.target ? 'hit' : 'miss'); });
   const right = s.players.filter(p => p.result === 'ok').sort((a, b) => a.ms - b.ms || b.delta - a.delta), first = right[0];
   $('status').textContent = me.result === 'spurte' ? (first ? `${first.name} var raskest!` : 'Ingen klarte den!')
-    : me.result === 'ok' ? (me === first ? `Raskest! +${me.delta}` : `Bra! +${me.delta}`)
+    : me.result === 'ok' ? (!me.delta ? 'Rett, men for sent til å få poeng' : me === first ? `Raskest! +${me.delta}` : `Bra! +${me.delta}`)
     : me.result === 'treg' ? 'For treg!' : q.mode === 'feil' ? 'Oi, det var jo riktig! −50' : 'Nå skulle du svare riktig! −50';
   list('board', ranked(), p => [
     el('span', 'tag ' + p.result, p.result === 'ok' ? `${(p.ms / 1000).toFixed(2).replace('.', ',')} s  +${p.delta}` : { bom: 'bom −50', treg: 'for treg', spurte: 'spurte' }[p.result]), el('b', '', p.score)]);

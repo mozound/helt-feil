@@ -2,7 +2,7 @@ process.env.SPEED = '20';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const WebSocket = require('ws');
-const { server, wss, rooms } = require('../server');
+const { server, wss, rooms, pointsFor } = require('../server');
 const QUESTIONS = require('../questions');
 
 let url;
@@ -43,8 +43,8 @@ const targetOf = (code, q) => { const k = QUESTIONS.find(x => x.q === rooms.get(
 test('turene går på rundgang, bare den som spør ser spørsmålet, og raskest får mest', async () => {
   const { cs: [a, b, c], code } = await room('Ada', 'Bo', 'Cy');
   const askers = [], deltas = [];
-  // Ada svarer rett med en gang, Bo rett litt senere, og Cy bommer.
-  for (const [x, wait, ok] of [[a, 0, true], [b, 25, true], [c, 0, false]]) {
+  // Ada svarer rett med en gang, Bo rett etter to og et halvt sekund (skalert), og Cy bommer.
+  for (const [x, wait, ok] of [[a, 0, true], [b, 125, true], [c, 0, false]]) {
     x.onmsg = m => {
       if (m.t !== 'state') return;
       const mine = m.asker === m.you;
@@ -73,9 +73,14 @@ test('turene går på rundgang, bare den som spør ser spørsmålet, og raskest 
   assert.equal(deltas.length, 6);
   for (const d of deltas) {
     if (d.Ada !== null) assert.equal(d.Ada, 200);
-    if (d.Bo !== null) assert.equal(d.Bo, d.Ada === null ? 200 : 150);
+    if (d.Bo !== null) assert.equal(d.Bo, 150); // også når Bo er eneste som svarer rett
     if (d.Cy !== null) assert.equal(d.Cy, -50);
   }
+});
+
+test('poengene synker med tida', () => {
+  const at = s => pointsFor(s * 1000 / 20);
+  assert.deepEqual([0, 1.9, 2, 2.1, 3, 3.5, 4.5, 5.5, 6, 6.1, 7].map(at), [200, 200, 200, 150, 150, 100, 50, 25, 25, 0, 0]);
 });
 
 test('verten velger om det skal veksles, og «alltid feil» er standard', async () => {

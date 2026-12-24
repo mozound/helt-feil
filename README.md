@@ -23,7 +23,7 @@ Kjør bare **én** instans. Rommene ligger i minnet, så de forsvinner ved omsta
 ## Endre spillet
 
 - Spørsmål (500 stk.): `questions.js`, én linje per spørsmål, delt i typene `refleks`, `vri` og `lur`. Endrer du antallet, må du også endre tallet i testen.
-- Tider: `T` øverst i `server.js`. Poeng: `RIGHT`, `MISS` og `SPEED_BONUS` samme sted.
+- Tider: `T` øverst i `server.js`. Poeng: `STEPS` og `MISS` samme sted.
 - Utseende: `public/`.
 
 QR-koden lages med qrcode-generator (MIT, Kazuhiko Arase). Skriften Rubik er lisensiert under SIL OFL, se `RUBIK-LICENSE.txt`.
