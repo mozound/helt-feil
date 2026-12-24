@@ -22,7 +22,7 @@ Kjør bare **én** instans. Rommene ligger i minnet, så de forsvinner ved omsta
 
 ## Endre spillet
 
-- Spørsmål (500 stk.): `questions.js`, én linje per spørsmål, delt i typene `refleks`, `vri` og `lur`. Endrer du antallet, må du også endre tallet i testen.
+- Spørsmål (500 stk.): `questions.js`, én linje per spørsmål, delt i typene `refleks`, `vri` og `lur`. Siste felt er kategorien, som også styrer fargene (`.t-…` i `style.css`) og landskapet (`#scene` i `index.html`). Endrer du antallet, må du også endre tallet i testen.
 - Tider: `T` øverst i `server.js`. Poeng: `STEPS` og `MISS` samme sted.
 - Utseende: `public/`.
 

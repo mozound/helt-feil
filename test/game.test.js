@@ -22,6 +22,7 @@ test('spørsmålene er gyldige og unike', () => {
   assert.equal(QUESTIONS.length, 500);
   for (const k of QUESTIONS) {
     assert.ok(['refleks', 'vri', 'lur'].includes(k.type), k.q);
+    assert.ok(['dyr', 'mat', 'tall', 'verden', 'natur', 'ord', 'hverdag'].includes(k.cat), k.q);
     assert.ok(k.q.length <= 90 && k.right.length <= 24 && k.wrong.length <= 24, k.q);
   }
 });
@@ -76,6 +77,24 @@ test('turene går på rundgang, bare den som spør ser spørsmålet, og raskest 
     if (d.Bo !== null) assert.equal(d.Bo, 150); // også når Bo er eneste som svarer rett
     if (d.Cy !== null) assert.equal(d.Cy, -50);
   }
+});
+
+test('valgt kategori styrer spørsmålene, og kan bare endres av verten', async () => {
+  const { cs: [a, b], code } = await room('Ada', 'Bo');
+  b.send({ t: 'settings', cat: 'mat' });
+  a.send({ t: 'settings', cat: 'finnes ikke' });
+  const seen = b.next(m => m.cat === 'dyr');
+  a.send({ t: 'settings', cat: 'dyr', laps: 5 });
+  assert.equal((await seen).theme, 'dyr');
+  const cats = [];
+  for (const c of [a, b]) c.onmsg = m => {
+    if (m.phase === 'reading' && m.asker === m.you) { cats.push(rooms.get(code).q.cat); assert.equal(m.theme, 'dyr'); c.send({ t: 'open', round: m.round }); }
+    if (m.phase === 'question' && m.asker !== m.you) c.send({ t: 'answer', round: m.round, i: 0 });
+  };
+  const end = a.next(isState('final'));
+  a.send({ t: 'start' });
+  await end;
+  assert.deepEqual(cats, Array(10).fill('dyr'));
 });
 
 test('poengene synker med tida', () => {

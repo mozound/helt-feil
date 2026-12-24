@@ -44,10 +44,16 @@ function goHome(text = '') {
   show('home');
   $('error').textContent = text;
 }
+const CATS = { blanding: 'Blanding', dyr: 'Dyr', mat: 'Mat', tall: 'Tall og tid', verden: 'Verden', natur: 'Natur', ord: 'Ord og gåter', hverdag: 'Hverdag' };
+// Kategorien styrer farger og landskap. Blått er holdt av til «svar riktig».
+function setTheme(cat, mode = '') {
+  document.body.className = `t-${CATS[cat] ? cat : 'blanding'} ${mode}`;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+}
 function show(id) {
   if ($(id).hidden) scrollTo(0, 0);
   for (const el of document.querySelectorAll('main')) el.hidden = el.id !== id;
-  if (id !== 'play') document.body.className = '';
+  if (id === 'home') setTheme('blanding');
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const ranked = () => [...state.players].sort((a, b) => b.score - a.score);
@@ -82,6 +88,7 @@ function list(target, players, right) {
 function render() {
   const s = state, host = s.you === s.host, me = s.players.find(p => p.id === s.you);
   show(SCREENS[s.phase]);
+  setTheme(s.theme, s.phase === 'question' || s.phase === 'reveal' ? s.q.mode : '');
   $('fliprule').hidden = !s.flip;
   $('readytext').textContent = s.flip ? 'Helt til flaggermusa snur seg. Da må du svare riktig.' : 'Hele spillet. Det riktige svaret gir minuspoeng.';
   if (s.phase === 'lobby') {
@@ -91,10 +98,11 @@ function render() {
     list('people', s.players, p => [el('span', 'tag', !p.on ? 'borte' : p.id === s.host ? 'vert' : '')]);
     $('start').disabled = s.players.filter(p => p.on).length < 2;
     $('hostbox').hidden = !host;
+    $('c-' + s.cat).checked = true;
     $(s.flip ? 'f1' : 'f0').checked = true;
     if ($('l' + s.laps)) $('l' + s.laps).checked = true;
     $('variant').textContent = (s.flip ? 'Veksling: Svar feil, men riktig når flaggermusa snur seg.' : 'Alltid feil: Trykk på det gale svaret hver gang.')
-      + (host ? '' : ` Hver spiller stiller ${s.laps} spørsmål.`);
+      + (host ? '' : ` Kategori: ${CATS[s.cat]}. Hver spiller stiller ${s.laps} spørsmål.`);
     $('waiting').hidden = host;
   } else if (SCREENS[s.phase] === 'play') renderPlay(s, me);
   else if (s.phase === 'final') {
@@ -122,10 +130,9 @@ function showWorth(q, left) {
 function renderPlay(s, me) {
   const { q } = s, reading = s.phase === 'reading', open = s.phase === 'question', asking = s.asker === s.you;
   const asker = s.players.find(p => p.id === s.asker)?.name || 'Spørsmålsstilleren';
-  document.body.className = q?.mode || '';
   $('round').textContent = `${s.round} av ${s.total}`;
   $('score').textContent = `${me.score} poeng`;
-  $('turn').textContent = asking ? 'Du stiller spørsmålet' : `${asker} stiller spørsmålet`;
+  $('turn').textContent = `${CATS[s.theme]} · ${asking ? 'Du stiller' : asker + ' stiller'} spørsmålet`;
   $('bar').hidden = $('modebox').hidden = reading;
   $('worth').hidden = !open;
   $('mode').textContent = q?.mode === 'riktig' ? 'Svar riktig!' : 'Svar feil!';
@@ -185,6 +192,7 @@ $('form').onsubmit = e => {
 };
 const begin = () => send({ t: 'start' });
 for (const x of document.querySelectorAll('[name=laps]')) x.onchange = () => send({ t: 'settings', laps: Number(x.value) });
+for (const x of document.querySelectorAll('[name=cat]')) x.onchange = () => send({ t: 'settings', cat: x.value });
 for (const x of document.querySelectorAll('[name=flip]')) x.onchange = () => send({ t: 'settings', flip: x.value === '1' });
 $('open').onclick = () => send({ t: 'open', round: state.round });
 $('start').onclick = begin;

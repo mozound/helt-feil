@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const QUESTIONS = require('./questions');
 
+const CATS = ['blanding', ...new Set(QUESTIONS.map(k => k.cat))];
 const MAX_PLAYERS = 12;
 const MAX_ROOMS = 2000;
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVXYZ'; // uten I, O, Q og W
@@ -42,7 +43,8 @@ const send = (ws, m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(
 function view(r, me) {
   const shown = r.phase === 'reveal', open = r.phase === 'question', asking = me.id === r.asker;
   const v = {
-    t: 'state', code: r.code, phase: r.phase, you: me.id, host: r.host, asker: r.asker, laps: r.laps, flip: r.flip,
+    t: 'state', code: r.code, phase: r.phase, you: me.id, host: r.host, asker: r.asker, laps: r.laps, flip: r.flip, cat: r.cat,
+    theme: r.q && ['reading', 'question', 'reveal'].includes(r.phase) ? r.q.cat : r.cat,
     round: r.round, total: r.round + r.queue.length,
     left: Math.max(0, r.ends - Date.now()),
     players: r.players.map(p => ({
@@ -84,7 +86,7 @@ function start(r) {
 }
 // Skal man svare feil, lokker et opplagt riktig svar. Skal man svare riktig, lokker et lurespørsmål.
 function draw(r, mode) {
-  if (!r.deck.length) r.deck = shuffle([...QUESTIONS]);
+  if (!r.deck.length) r.deck = shuffle(QUESTIONS.filter(k => r.cat === 'blanding' || k.cat === r.cat));
   const lur = crypto.randomInt(100) < (mode === 'riktig' ? 80 : r.flip ? 25 : 10);
   const i = r.deck.findIndex(k => (k.type === 'lur') === lur);
   return r.deck.splice(Math.max(0, i), 1)[0];
@@ -99,7 +101,7 @@ function nextTurn(r) {
   const mode = r.modes[r.round] || 'feil';
   const base = draw(r, mode);
   const options = shuffle([base.right, base.wrong]);
-  r.q = { q: base.q, options, mode, limit: T.answer, target: options.indexOf(mode === 'feil' ? base.wrong : base.right) };
+  r.q = { q: base.q, cat: base.cat, options, mode, limit: T.answer, target: options.indexOf(mode === 'feil' ? base.wrong : base.right) };
   r.round++;
   r.players.forEach(p => { p.answer = null; });
   r.phase = 'reading';
@@ -192,7 +194,7 @@ const handlers = {
     const name = cleanName(m.name);
     if (!name) return err(ws, 'Skriv inn et nick først.');
     if (rooms.size >= MAX_ROOMS) return err(ws, 'Det er fullt akkurat nå. Prøv igjen om litt.');
-    const r = { code: newCode(), phase: 'lobby', players: [], host: null, round: 0, laps: 3, flip: false, asker: null, queue: [], modes: [], ends: 0, deck: [], q: null };
+    const r = { code: newCode(), phase: 'lobby', players: [], host: null, round: 0, laps: 3, flip: false, cat: 'blanding', asker: null, queue: [], modes: [], ends: 0, deck: [], q: null };
     rooms.set(r.code, r);
     const p = addPlayer(r, name);
     r.host = p.id;
@@ -222,6 +224,7 @@ const handlers = {
     if (!r || p.id !== r.host || (r.phase !== 'lobby' && r.phase !== 'final')) return;
     if ([1, 2, 3, 5].includes(m.laps)) r.laps = m.laps;
     if (typeof m.flip === 'boolean') r.flip = m.flip;
+    if (CATS.includes(m.cat) && m.cat !== r.cat) { r.cat = m.cat; r.deck = []; }
     push(r);
   },
   start(ws) {
